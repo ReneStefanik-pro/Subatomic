@@ -1,5 +1,5 @@
 /* ===== APLIKÁCIA: nastavenia, ovládanie a hlavná slučka ===== */
-const MODULES={tip,grab,duel}; // nový modul stačí pridať sem
+const MODULES={camp,tip,grab,duel}; // nový modul stačí pridať sem
 
 // Jeden riadok nastavenia
 const row=(label,html)=>`<label class="row"><span>${label}</span>${html}</label>`;
@@ -15,20 +15,22 @@ function buildSettings(){
   const game=MODULES[cfg.mode].settings.map(([k,min,max])=>row(t(k),Array.isArray(min)?opts(k,min.map(([v,n])=>[v,t(n)])):k==='harder'?toggle(k):range(k,min,max))).join('');
   const themes=['auto',...Object.keys(THEMES),'custom'].map(k=>[k,t(k)]);
   const pickers=PARTS.map((p,i)=>row(t('c_'+p),`<input type="color" data-c="${i}" value="${palette()[i]}">`)).join('');
-  $('settings').innerHTML=game+row(t('speed'),opts('speed',[[.6,t('slow')],[1,t('normal')],[1.5,t('fast')]]))+
+  const scroll=$('settings').scrollTop;
+  $('settings').innerHTML=`<div class="head"><b>${t('gear')}</b><button id="x" aria-label="${t('close')}">✕</button></div>`+game+row(t('speed'),opts('speed',[[.6,t('slow')],[1,t('normal')],[1.5,t('fast')]]))+
     row(t('size'),range('size',6,16))+row(t('theme'),opts('theme',themes))+
     `<details><summary class="row">${t('colors')}</summary>${pickers}</details>`+
     ['glow','trail','sound','vibrate','calm'].map(k=>row(t(k),toggle(k))).join('')+
     row(t('language'),opts('lang',Object.entries(LANG).map(([k,v])=>[k,v.self])))+
     `<button id="reset">${t('reset')}</button><button id="close">${t('close')}</button>`;
-  $('close').onclick=()=>$('settings').hidden=true;
+  $('close').onclick=$('x').onclick=()=>$('settings').hidden=true;
+  $('settings').scrollTop=scroll; // po zmene ostane panel na rovnakom mieste
   // Obnoví predvolený vzhľad, rekordy ostávajú
   $('reset').onclick=()=>{Object.assign(cfg,{theme:'midnight',custom:null,size:9,glow:true,trail:false,calm:false});refresh()};
 }
 
 // Uloží, prefarbí a preloží aplikáciu
 function refresh(){
-  applyTheme();translatePage();buildSettings();say(t(cfg.mode+'_intro'));put('arena',cfg);
+  applyTheme();translatePage();buildSettings();say(t(cfg.mode+'_intro'));MODULES[cfg.mode].menu?.();put('arena',cfg);
 }
 
 // Číslo pri posuvníku sa mení už počas ťahania
@@ -53,11 +55,21 @@ $('mode').onclick=e=>{
 };
 $('gear').onclick=()=>$('settings').hidden=!$('settings').hidden;
 $('go').onclick=()=>{lock(true);MODULES[cfg.mode].start()};
-$('stop').onclick=()=>end(t('ended'));
+$('stop').onclick=()=>{end(t('ended'));MODULES[cfg.mode].menu?.()};
 $('c').onpointerdown=e=>{
   const k=600/$('c').clientWidth; // prepočet z displeja na súradnice plátna
   if(running&&MODULES[cfg.mode].tap) MODULES[cfg.mode].tap(e.offsetX*k,e.offsetY*k);
 };
+
+// Ťahanie prstom (magnet v kampani)
+$('c').onpointermove=e=>{
+  const k=600/$('c').clientWidth, mod=MODULES[cfg.mode];
+  if(running&&mod.drag) mod.drag(e.offsetX*k,e.offsetY*k);
+};
+// Ťuknutie mimo panela zatvorí nastavenia
+document.addEventListener('pointerdown',e=>{
+  if(!$('settings').hidden&&!e.target.closest('#settings,#gear')) $('settings').hidden=true;
+});
 
 // Hlavná slučka: pohyb, odrazy a kreslenie
 function loop(time){
