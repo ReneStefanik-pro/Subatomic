@@ -28,5 +28,14 @@ input[type=checkbox]:checked::after{left:22px}
 input[type=color]{width:44px;height:32px;border:0;background:none;padding:0}
 /* Vysoké plátno sa musí zmestiť na displej bez deformácie */
 canvas.tall{width:min(100%,calc((100vh - 210px)*.6));margin:auto}
+/* Panel sa dá posúvať a lišta s krížikom ostáva hore */
+#settings{max-height:80vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-top:0;z-index:5;box-shadow:0 0 0 100vmax #0007}
+#settings .head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:12px 0;background:var(--card)}
+#settings .head button{padding:8px 14px}
+/* Mapa úrovní */
+.lvl{width:17%;padding:8px 0;margin:1.2%}
+.lvl small{display:block;font-size:11px}
+.lvl:disabled{opacity:.4}
+.lvl.sel{outline:3px solid var(--text)}
 .calm *{transition:none!important}
 [hidden]{display:none!important}
